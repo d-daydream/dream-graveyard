@@ -7,7 +7,7 @@ deadline — whether to **remember** it, **rekindle** it, or **release** it.*
 Writing something down is already a complete visit. Nothing here asks you to resolve
 anything.
 
-![favicon](public/favicon.png)
+![Dream Graveyard — a lantern-carrying ghost by a moonlit gate](docs/cover.png)
 
 ---
 
