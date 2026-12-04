@@ -1,0 +1,33 @@
+/* All fonts are bundled locally (no CDN). Georgia is the only fallback. */
+
+/* Display: headings, entry text, ghost speech */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/cormorant-garamond-latin-500-italic.woff2') format('woff2');
+}
+
+/* Text: UI, descriptions, placeholder (weight 500 reads better over the painting) */
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/eb-garamond-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/eb-garamond-latin-500-italic.woff2') format('woff2');
+}

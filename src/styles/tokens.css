@@ -1,0 +1,19 @@
+:root {
+  /* Color palette — sampled from reference-scene.png */
+  --color-bg:           #1e1f3a;
+  --color-ground:       #2d3b2a;
+  --color-amber:        #f5a623;
+  --color-stone:        #8a8070;
+  --color-text:         #e8d9b5;
+  --color-lavender:     #a898c8;
+  --color-ghost:        #f0eef8;
+  --color-ghost-shadow: #c0b8d8;
+
+  /* Typography */
+  --font-serif: 'EB Garamond', Georgia, serif;
+  --font-display: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+
+  /* Recorder pill */
+  --recorder-border: 1.5px solid rgba(232, 217, 181, 0.4);
+  --recorder-bg:     rgba(10, 10, 30, 0.4);
+}

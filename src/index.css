@@ -1,0 +1,790 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* One left edge for brand, greeting, recorder pill, and notes */
+:root {
+  --left-edge: 4.5%;
+  --pill-pad: 1.5rem;
+  /* keep in sync with stoneArtWidth() / PLOT_CANVAS in positions.ts */
+  --stone-art-w: clamp(56px, 6.5vw, 96px);
+  --plot-canvas: 1.25;
+  --ease-soft: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Painted art frames: sized by their container, never stretched */
+.sprite { display: block; user-select: none; -webkit-user-drag: none; }
+
+/* ── App shell ─────────────────────────────────────────────────────────────── */
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+.app__scene-wrap { width: 100%; height: 100%; }
+
+/* ── Notices ───────────────────────────────────────────────────────────────── */
+
+.notice {
+  position: fixed;
+  top: 0.9rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  isolation: isolate;
+  padding: 0.55rem 1.5rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.1rem;
+  color: #f6ecd0;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.notice + .notice { top: 3.9rem; }
+.notice::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 190, 90, 0.55);
+  background:
+    radial-gradient(120% 160% at 12% 0%, rgba(255, 190, 90, 0.2), transparent 60%),
+    rgba(22, 19, 48, 0.92);
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+}
+
+/* ── Scene ─────────────────────────────────────────────────────────────────── */
+
+.graveyard-scene {
+  --px: 0;
+  --py: 0;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Background and ambient frames share one box, so they stay perfectly registered.
+   It is slightly oversized and tilts/drifts a few pixels with the pointer for depth —
+   the furthest plane, so it moves the least of all the parallax layers below. */
+.scene-layers {
+  position: absolute;
+  inset: -1.6%;
+  transform-style: preserve-3d;
+  transform:
+    perspective(1400px)
+    rotateY(calc(var(--px) * 1.1deg))
+    rotateX(calc(var(--py) * -0.9deg))
+    translate(calc(var(--px) * 6px), calc(var(--py) * 4px));
+  transition: transform 0.9s var(--ease-soft);
+}
+.scene-background {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Cinematic finish: soft vignette and a whisper of paper grain over the scenery */
+.graveyard-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 52%, rgba(5, 4, 18, 0.55) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .8  0 0 0 0 .75  0 0 0 0 .9  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-blend-mode: normal, soft-light;
+  opacity: 0.9;
+}
+
+/* ── Left column: brand, greeting, recorder ───────────────────────────────── */
+
+.scene-brand-wrap {
+  position: absolute;
+  left: var(--left-edge);
+  top: 4.5%;
+  z-index: 40;
+}
+.scene-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: none;
+  background: none;
+  padding: 0.2rem 0.3rem;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(0.78rem, 1vw, 0.9rem);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  opacity: 0.88;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.25s ease, transform 0.3s var(--ease-soft);
+}
+.scene-brand:hover,
+.scene-brand:focus-visible { opacity: 1; transform: translateY(-1px) rotate(-1deg); }
+.scene-brand:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 3px; }
+/* A small twinkling star marks it as something to click, instead of a flat label bar */
+.scene-brand__spark {
+  position: relative;
+  width: 0.6rem;
+  height: 0.6rem;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px rgba(255, 217, 138, 0.75));
+  animation: brand-spark 4.2s ease-in-out infinite;
+}
+/* The line after the brand text, kept from the earlier design */
+.scene-brand::after {
+  content: '';
+  width: 3rem;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(232, 217, 181, 0.7), rgba(232, 217, 181, 0));
+}
+@keyframes brand-spark {
+  0%, 100% { opacity: 0.5; transform: scale(0.85) rotate(0deg); }
+  50%      { opacity: 1;   transform: scale(1.15) rotate(20deg); }
+}
+
+/* A short explanation of the project, styled as a small painted letter */
+.about-popover {
+  position: absolute;
+  top: calc(100% + 0.7rem);
+  left: 0;
+  width: min(21rem, 82vw);
+  padding: 1.1rem 1.25rem 1rem;
+  border-radius: 7px 13px 9px 14px;
+  background:
+    radial-gradient(130% 160% at 0% 0%, rgba(255, 255, 255, 0.6), transparent 55%),
+    radial-gradient(100% 120% at 100% 100%, rgba(226, 190, 140, 0.3), transparent 60%),
+    #f6ead2;
+  color: #3a2c3f;
+  font-family: var(--font-serif);
+  font-size: 0.93rem;
+  line-height: 1.55;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: 0 14px 34px rgba(8, 6, 24, 0.5), 0 0 30px rgba(245, 190, 110, 0.14), inset 0 0 0 1px rgba(150, 110, 70, 0.28);
+  filter: url(#wc-edge);
+  transform-origin: top left;
+  animation: popover-unfold 0.32s cubic-bezier(.2, 1.2, .4, 1) both;
+}
+@keyframes popover-unfold {
+  from { opacity: 0; transform: scale(0.92) translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+/* A small folded-corner flourish, like a page turned down */
+.about-popover__corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  background: linear-gradient(135deg, transparent 50%, rgba(150, 110, 70, 0.28) 50%);
+  border-radius: 0 7px 0 0;
+}
+.about-popover__kicker {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #96603a;
+  opacity: 0.85;
+}
+.about-popover__body { margin: 0 0 0.65rem; }
+.about-popover__note {
+  margin: 0 0 0.8rem;
+  font-style: italic;
+  opacity: 0.75;
+  font-size: 0.85rem;
+}
+.about-popover__close {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #96603a;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(150, 96, 58, 0.4);
+  transition: text-decoration-color 0.2s ease;
+}
+.about-popover__close:hover,
+.about-popover__close:focus-visible { text-decoration-color: rgba(150, 96, 58, 0.9); }
+.about-popover__close:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; }
+
+/* Soft shadow behind the text so it reads over the sky */
+.graveyard-scene::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0;
+  width: 62%; height: 72%;
+  background: radial-gradient(ellipse at 26% 44%, rgba(10, 8, 28, 0.66) 0%, rgba(10, 8, 28, 0) 70%);
+  pointer-events: none;
+  z-index: 5;
+}
+/* Desktop: greeting on the left, the letter box docked at the bottom like a chat composer */
+.scene-left { display: contents; }
+.scene-greeting {
+  position: absolute;
+  left: var(--left-edge);
+  top: 22%;
+  width: min(40%, 560px);
+  z-index: 30;
+}
+.scene-left > .dream-recorder {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(1.2rem, 4.5vh, 2.6rem);
+  width: min(720px, 64%);
+  margin: 0 auto;
+  z-index: 30;
+}
+.scene-left > .dream-recorder::before {
+  /* soft dark fade behind the box so it reads against the grass */
+  content: '';
+  position: absolute;
+  inset: -2.2rem -3rem -1.4rem;
+  background: radial-gradient(ellipse at 50% 70%, rgba(10, 8, 28, 0.55) 0%, rgba(10, 8, 28, 0) 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+.scene-greeting { pointer-events: none; }
+.scene-greeting__heading {
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 4.3vw, 4rem);
+  font-weight: 600;
+  color: #f3e7c8;
+  line-height: 1.04;
+  letter-spacing: -0.012em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+  position: relative;
+  display: inline-block;
+  animation: greeting-breathe 7s ease-in-out infinite;
+}
+@keyframes greeting-breathe {
+  0%, 100% {
+    transform: scale(1);
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+  }
+  50% {
+    transform: scale(1.02);
+    text-shadow:
+      0 0 36px rgba(255, 221, 160, 0.95),
+      0 0 14px rgba(255, 221, 160, 0.7),
+      0 2px 18px rgba(0, 0, 0, 0.7);
+  }
+}
+
+.sparkle {
+  position: absolute;
+  width: 0.42em;
+  height: 0.42em;
+  filter: drop-shadow(0 0 6px rgba(255, 217, 138, 0.8));
+  animation: twinkle 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.sparkle--a { top: -0.05em; right: -0.55em; }
+.sparkle--b { top: 0.55em; right: -0.95em; width: 0.26em; height: 0.26em; animation-delay: 1.4s; }
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.8) rotate(0deg); }
+  50%      { opacity: 1;    transform: scale(1.1) rotate(18deg); }
+}
+.scene-greeting__sub {
+  margin-top: 0.7rem;
+  padding-left: calc(var(--pill-pad) + 0.2rem); /* lines up with the text inside the letter below */
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1rem, 1.55vw, 1.35rem);
+  color: var(--color-text);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+  animation: sub-shimmer 7s ease-in-out infinite;
+  animation-delay: 0.6s;
+}
+@keyframes sub-shimmer {
+  0%, 100% { opacity: 0.75; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
+  50%      { opacity: 1;    text-shadow: 0 0 20px rgba(255, 221, 160, 0.6), 0 1px 10px rgba(0, 0, 0, 0.6); }
+}
+
+/* ── Guide Ghost ───────────────────────────────────────────────────────────── */
+
+.guide-ghost {
+  position: absolute;
+  right: 13%;
+  top: 30%;
+  width: clamp(120px, 19vw, 300px);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Nearest plane: moves furthest, same direction as the background, for real depth */
+  transform: translate(calc(var(--px, 0) * 18px), calc(var(--py, 0) * 12px));
+}
+.graveyard-scene .guide-ghost { transition: opacity 0.4s ease-out, transform 0.9s var(--ease-soft); }
+.guide-ghost__body {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: 50% 100%;
+  animation: ghost-float 5.5s ease-in-out infinite;
+}
+.guide-ghost__img {
+  position: relative;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  animation: ghost-swap 0.45s ease-out;
+  filter: drop-shadow(0 6px 20px rgba(240, 232, 255, 0.2));
+}
+/* Warm light under the lantern (a glow, not a drawing) */
+.guide-ghost__glow {
+  position: absolute;
+  left: -14%;
+  top: 44%;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 190, 80, 0.45) 0%, rgba(255, 190, 80, 0) 68%);
+  animation: lantern-pulse 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ghost-swap {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes ghost-float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50%       { transform: translateY(-12px) rotate(1.2deg); }
+}
+@keyframes lantern-pulse {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50%       { opacity: 1;    transform: scale(1.08); }
+}
+
+/* ── Grave plots ───────────────────────────────────────────────────────────── */
+
+.grave-plot {
+  /* desktop values come from inline --ds/--drot; the phone block below swaps them */
+  --stone-scale: var(--ds, 1);
+  --rot: var(--drot, 0deg);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  /* Midground plane: between the background and the ghost, so depth reads in three steps */
+  transform: translate(-50%, -50%) translate(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 3px));
+  transition: transform 0.9s var(--ease-soft);
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: plot-settle 0.8s var(--ease-soft) both;
+}
+.grave-plot:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.grave-plot:hover,
+.grave-plot:focus-visible { z-index: 60; }
+
+/* Every layer (stone, remember, rekindle) is painted on one shared 4:3 canvas */
+.grave-plot__art {
+  display: block;
+  position: relative;
+  width: calc(var(--stone-art-w) * var(--stone-scale, 1) * var(--plot-canvas));
+  aspect-ratio: 4 / 3;
+  transform: rotate(var(--rot, 0deg));
+  transition: transform 0.35s var(--ease-soft);
+}
+.grave-plot__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: filter 0.3s ease;
+  animation: dream-bob 6.4s ease-in-out infinite;
+}
+.grave-plot:nth-child(even) .grave-plot__layer { animation-duration: 7.6s; animation-delay: -2.8s; }
+.grave-plot:nth-child(3n) .grave-plot__layer { animation-duration: 8.8s; animation-delay: -5s; }
+@keyframes dream-bob {
+  0%, 100% { transform: translateY(0) rotate(-0.6deg); }
+  50%      { transform: translateY(-5px) rotate(0.8deg); }
+}
+.grave-plot:hover .grave-plot__art,
+.grave-plot:focus-visible .grave-plot__art { transform: rotate(var(--rot, 0deg)) translateY(-3px); }
+.grave-plot:hover .grave-plot__layer,
+.grave-plot:focus-visible .grave-plot__layer {
+  filter: brightness(1.1) drop-shadow(0 0 10px rgba(226, 214, 255, 0.5));
+}
+
+/* Placeholders shown only until painted art is supplied: a quiet light, nothing drawn */
+.grave-plot__glow {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 46%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.grave-plot__glow--rest     { background: radial-gradient(circle, rgba(190, 172, 235, 0.55), rgba(190, 172, 235, 0) 70%); }
+.grave-plot__glow--remember { top: 50%; width: 62%; background: radial-gradient(circle, rgba(250, 244, 224, 0.6), rgba(250, 244, 224, 0) 70%); }
+.grave-plot__glow--rekindle { top: 50%; width: 82%; background: radial-gradient(circle, rgba(255, 200, 110, 0.7), rgba(255, 160, 60, 0) 70%); animation: lantern-pulse 3.4s ease-in-out infinite; }
+
+/* Wish-notes: paper slips left in the grass (used until stone art is supplied) */
+.grave-plot--note { --plot-canvas: 1.6; }
+.grave-plot__note {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: clamp(6.4rem, 8.6vw, 9rem);
+  padding: 0.7rem 0.75rem 0.6rem;
+  border-radius: 6px 10px 7px 11px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.6), transparent 55%),
+    #f6ead2;
+  color: #3a2c3f;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(0.85rem, 1.05vw, 1.05rem);
+  line-height: 1.22;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  box-shadow: 0 6px 16px rgba(8, 6, 24, 0.5), inset 0 0 0 1px rgba(150, 110, 70, 0.3);
+  filter: url(#wc-edge);
+  animation: dream-bob 6.4s ease-in-out infinite;
+  transition: box-shadow 0.3s ease, transform 0.35s var(--ease-soft);
+}
+.grave-plot:nth-child(even) .grave-plot__note { animation-duration: 7.6s; animation-delay: -2.8s; }
+.grave-plot:nth-child(3n) .grave-plot__note { animation-duration: 8.8s; animation-delay: -5s; }
+/* a small wax dot marks the state */
+.grave-plot__note::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0.22rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: -0.225rem;
+  border-radius: 50%;
+}
+.grave-plot__note--resting::before    { background: #a898d8; }
+.grave-plot__note--remembered::before { background: #e9dcc0; box-shadow: 0 0 0 1px rgba(150, 110, 70, 0.45); }
+.grave-plot__note--rekindled::before  { background: #f2a54a; }
+.grave-plot:hover .grave-plot__note,
+.grave-plot:focus-visible .grave-plot__note {
+  box-shadow: 0 8px 22px rgba(8, 6, 24, 0.55), 0 0 22px rgba(255, 220, 160, 0.5), inset 0 0 0 1px rgba(150, 110, 70, 0.3);
+}
+.grave-plot--note .grave-plot__tag { display: none; }
+/* painted flower or lantern pinned to the corner of a remembered / rekindled note */
+.grave-plot__mark {
+  position: absolute;
+  right: -0.55rem;
+  bottom: -0.7rem;
+  width: auto;
+  height: 2.1rem;
+  filter: drop-shadow(0 2px 4px rgba(8, 6, 24, 0.45));
+  pointer-events: none;
+}
+.grave-plot__note-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.grave-plot__note--rekindled .grave-plot__mark { height: 2.5rem; }
+.grave-plot__halo {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 150%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: lantern-pulse 4.2s ease-in-out infinite;
+}
+.grave-plot__halo--resting    { background: radial-gradient(circle, rgba(190, 172, 255, 0.55), rgba(190, 172, 255, 0) 68%); }
+.grave-plot__halo--remembered { background: radial-gradient(circle, rgba(255, 244, 214, 0.6),  rgba(255, 244, 214, 0) 68%); }
+.grave-plot__halo--rekindled  { background: radial-gradient(circle, rgba(255, 190, 100, 0.75), rgba(255, 160, 60, 0) 68%); }
+
+/* A small tag with the first words, shown on hover or focus */
+.grave-plot__tag {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%, 6px);
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(150, 110, 70, 0.35);
+  background: #f6ead2;
+  color: #3a2c3f;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s var(--ease-soft);
+}
+.grave-plot:hover .grave-plot__tag,
+.grave-plot:focus-visible .grave-plot__tag { opacity: 1; transform: translate(-50%, 0); }
+@keyframes plot-settle {
+  from { transform: translate(-50%, calc(-50% - 14px)) translate(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 3px)); opacity: 0; }
+  to   { transform: translate(-50%, -50%) translate(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 3px)); opacity: 1; }
+}
+
+/* ── DreamRecorder ─────────────────────────────────────────────────────────── */
+
+.dream-recorder { position: relative; width: 100%; }
+.dream-recorder__label {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.dream-recorder__pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 4.4rem;
+  padding: 0.7rem 0.8rem 0.7rem calc(var(--pill-pad) + 0.2rem);
+}
+.dream-recorder__pill::before {
+  /* a sheet of warm paper */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+    radial-gradient(90% 120% at 100% 100%, rgba(226, 190, 140, 0.35), transparent 60%),
+    #f6ead2;
+  box-shadow:
+    0 10px 30px rgba(8, 6, 24, 0.5),
+    0 0 40px rgba(245, 190, 110, 0.18),
+    inset 0 0 0 1px rgba(150, 110, 70, 0.28);
+  filter: url(#wc-edge);
+  pointer-events: none;
+  transition: box-shadow 0.3s, transform 0.3s var(--ease-soft);
+}
+.dream-recorder__pill > * { position: relative; z-index: 1; }
+.dream-recorder__pill:focus-within::before {
+  box-shadow:
+    0 12px 34px rgba(8, 6, 24, 0.55),
+    0 0 0 3px rgba(245, 166, 35, 0.35),
+    0 0 46px rgba(245, 190, 110, 0.35),
+    inset 0 0 0 1px rgba(150, 110, 70, 0.28);
+}
+.dream-recorder__textarea {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  color: #3a2c3f;
+  font-family: var(--font-serif);
+  font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+  resize: none;
+  line-height: 1.4;
+  caret-color: #b2573f;
+  field-sizing: content;
+  max-height: 6.5rem;
+}
+.dream-recorder__textarea::placeholder {
+  color: #7b6670;
+  font-style: italic;
+  opacity: 1;
+}
+
+/* Send button: a watercolor crescent moon resting on the letter, no plate behind it
+   (painted art in art/send replaces it, once supplied) */
+.dream-recorder__submit {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  opacity: 0.78;
+  cursor: pointer;
+  transition: opacity 0.3s, transform 0.3s var(--ease-soft);
+}
+.submit__art { width: 100%; height: 100%; object-fit: contain; }
+.submit__moon {
+  width: 2rem;
+  height: 2rem;
+  transform: rotate(14deg);
+  filter: url(#wc-edge) drop-shadow(0 2px 5px rgba(80, 60, 40, 0.35));
+  transition: transform 0.4s var(--ease-soft), filter 0.4s ease;
+}
+.dream-recorder__submit.is-ready { opacity: 1; }
+.dream-recorder__submit:hover { transform: scale(1.1) rotate(6deg); opacity: 1; }
+.dream-recorder__submit:hover .submit__moon { transform: rotate(20deg) scale(1.08); }
+.dream-recorder__submit.is-ready .submit__moon {
+  filter: url(#wc-edge) drop-shadow(0 2px 5px rgba(80, 60, 40, 0.3)) drop-shadow(0 0 7px rgba(255, 221, 160, 0.8));
+}
+.dream-recorder__submit:active { transform: scale(0.94); }
+.dream-recorder__submit:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 3px; }
+
+.dream-recorder__counter,
+.dream-recorder__error,
+.dream-recorder__privacy {
+  display: block;
+  margin-top: 0.55rem;
+  font-size: 0.95rem;
+  padding-left: calc(var(--pill-pad) + 1.5px);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+}
+.dream-recorder__counter { color: var(--color-text); opacity: 0.8; }
+.dream-recorder__error   { color: var(--color-amber); opacity: 1; transition: opacity 0.5s ease; }
+.dream-recorder__error.is-leaving { opacity: 0; }
+.dream-recorder__privacy { color: var(--color-text); opacity: 0.82; font-style: italic; }
+
+.dream-recorder--full .dream-recorder__full-msg {
+  font-size: 0.95rem;
+  color: var(--color-text);
+  opacity: 0.9;
+  font-style: italic;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Mobile layout ─────────────────────────────────────────────────────────── */
+
+/* Keep 599 in sync with MOBILE_MAX_WIDTH in positions.ts */
+@media (max-width: 599px) {
+  .grave-plot {
+    left: var(--mx);
+    top: var(--my);
+    --stone-scale: var(--mobile-stone-scale);
+    --rot: var(--mobile-rot);
+  }
+  .graveyard-scene {
+    aspect-ratio: 3 / 4;
+    height: auto;
+    min-height: 100vh;
+  }
+  /* Narrow screens: greeting at the top, recorder at the bottom, plots between */
+  .scene-left { display: contents; }
+  .scene-brand-wrap { top: 2.5%; left: 5%; }
+  .scene-greeting { position: absolute; left: 5%; top: 8%; width: 58%; z-index: 30; }
+  .scene-greeting__heading { font-size: 1.8rem; }
+  .scene-greeting__sub     { font-size: 0.95rem; }
+  .guide-ghost { right: 3%; top: 6%; width: 104px; }
+  .dream-recorder,
+  .scene-left > .dream-recorder { position: absolute; left: 5%; right: auto; margin: 0; bottom: 6%; width: 90%; z-index: 30; }
+}
+
+/* ── Opening choreography (phases driven by useDreamGraveyard) ─────────────── */
+
+.guide-ghost,
+.scene-greeting__heading,
+.scene-greeting__sub,
+.dream-recorder {
+  transition: opacity 0.6s ease-out, visibility 0s linear 0s;
+}
+.phase-light .guide-ghost,
+.phase-light .scene-greeting__heading,
+.phase-light .scene-greeting__sub { opacity: 0; }
+.phase-light .dream-recorder { opacity: 0; visibility: hidden; }
+
+.phase-ghost .guide-ghost { transition-duration: 1.2s; }
+.phase-ghost .scene-greeting__heading,
+.phase-ghost .scene-greeting__sub { opacity: 0; }
+.phase-ghost .dream-recorder { opacity: 0; visibility: hidden; }
+
+.phase-greeting .scene-greeting__sub { transition-delay: 0.45s; }
+.phase-greeting .dream-recorder { opacity: 0; visibility: hidden; }
+
+/* ── Reduced motion ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-layers, .graveyard-scene .guide-ghost { transform: none; transition: none; }
+  .guide-ghost__img { animation: none; }
+  .guide-ghost__body, .guide-ghost__glow, .grave-plot__glow--rekindle { animation: none; }
+  .grave-plot { animation: none; transform: translate(-50%, -50%); transition: none; }
+  .sparkle { animation: none; opacity: 0.8; }
+  .scene-greeting__heading, .scene-greeting__sub { animation: none; }
+  .scene-brand__spark { animation: none; opacity: 0.85; }
+  .scene-brand:hover, .scene-brand:focus-visible { transform: none; }
+  .about-popover { animation: none; }
+  .grave-plot__layer, .grave-plot__halo, .grave-plot__note { animation: none; }
+  .grave-plot__art, .grave-plot__layer, .grave-plot__tag { transition: none; }
+  .dream-recorder__submit, .submit__moon, .dream-recorder__error { transition: none; }
+  .guide-ghost,
+  .scene-greeting__heading,
+  .scene-greeting__sub,
+  .dream-recorder { transition: none; }
+}
