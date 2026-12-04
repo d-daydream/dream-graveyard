@@ -9,8 +9,6 @@ deadline — whether to **remember** it, **rekindle** it, or **release** it.*
 Writing something down is already a complete visit. Nothing here asks you to resolve
 anything.
 
-![Dream Graveyard — a lantern-carrying ghost by a moonlit gate](docs/cover.png)
-
 **Live:** [dream-graveyard.vercel.app](https://dream-graveyard.vercel.app/)
 
 <p align="center">
