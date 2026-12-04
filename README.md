@@ -9,6 +9,13 @@ anything.
 
 ![Dream Graveyard — a lantern-carrying ghost by a moonlit gate](docs/cover.png)
 
+**Live:** [dream-graveyard.vercel.app](https://dream-graveyard.vercel.app/)
+
+<p align="center">
+  <img src="docs/screenshot-desktop.jpg" alt="Desktop: wish notes on the lawn, the Guide Ghost asking how to hold a new entry" width="68%">
+  <img src="docs/screenshot-mobile.png" alt="Mobile: the same scene in a narrow layout, letter box docked at the bottom" width="24%">
+</p>
+
 ---
 
 ## What this is
