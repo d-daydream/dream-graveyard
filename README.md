@@ -1,4 +1,4 @@
-# 🏮 Dream Graveyard
+# 👻 Dream Graveyard
 
 *A lantern-carrying ghost walks you into a moonlit graveyard. Leave a wish, a regret, or
 something you're finally ready to let go of. Then decide — not now, not ever on a
